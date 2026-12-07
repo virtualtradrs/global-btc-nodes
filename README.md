@@ -2,6 +2,15 @@
 
 **An open-source home for the live Bitcoin node & market dataset this project publishes, and for the algorithmic-trading research scaffolding built on top of it: a scheduled pipeline that versions real Bitcoin network telemetry and BTC-USD market data into the repository, plus the reproducible quantitative experiments and AI-driven strategy work that consume it.**
 
+[![CI](https://img.shields.io/github/actions/workflow/status/virtualtradrs/global-btc-nodes/ci.yml?branch=main&label=CI&logo=github&logoColor=white)](https://github.com/virtualtradrs/global-btc-nodes/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/downloads/)
+[![Last commit](https://img.shields.io/github/last-commit/virtualtradrs/global-btc-nodes?logo=git&logoColor=white)](https://github.com/virtualtradrs/global-btc-nodes/commits/main)
+[![Issues](https://img.shields.io/github/issues/virtualtradrs/global-btc-nodes?logo=github)](https://github.com/virtualtradrs/global-btc-nodes/issues)
+[![Stars](https://img.shields.io/github/stars/virtualtradrs/global-btc-nodes?style=social)](https://github.com/virtualtradrs/global-btc-nodes/stargazers)
+
+![Bitcoin Node & Market Data Toolkit for AI Algorithmic Trading — live Bitcoin network & market data for reproducible algorithmic trading research](docs/assets/banner.png)
+
 ### Why star this repo
 
 - **Live daily pipeline, real versioned data.** A scheduled GitHub Actions job fetches *Bitcoin network telemetry* and *BTC-USD market data* every day, validates it, and commits only what changed — no heartbeat commits, no hand-written rows. The committed dataset currently holds **730 closed daily candles (2024-12-05 → 2026-12-04)** plus **38 node/mempool snapshots (2026-10-13 → 2026-12-05)**; both files keep the most recent 730 entries (`--max-days`), so the window rolls forward as new data lands.
@@ -12,15 +21,6 @@
 - **Good first issues for contributors, MIT licensed.** Entry-point tasks are scoped to be finished in one sitting with the exact files named in the issue, and everything here is reusable under a permissive license.
 
 > **Related / original project:** this repository previously hosted the *Global BTC Nodes Dashboard*. Its original README is preserved verbatim at [`docs/legacy/global-btc-nodes-readme.md`](docs/legacy/global-btc-nodes-readme.md) and its live demo still runs at [global-btc-nodes.preview.emergentagent.com](https://global-btc-nodes.preview.emergentagent.com/).
-
-[![CI](https://img.shields.io/github/actions/workflow/status/virtualtradrs/global-btc-nodes/ci.yml?branch=main&label=CI&logo=github&logoColor=white)](https://github.com/virtualtradrs/global-btc-nodes/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/downloads/)
-[![Last commit](https://img.shields.io/github/last-commit/virtualtradrs/global-btc-nodes?logo=git&logoColor=white)](https://github.com/virtualtradrs/global-btc-nodes/commits/main)
-[![Issues](https://img.shields.io/github/issues/virtualtradrs/global-btc-nodes?logo=github)](https://github.com/virtualtradrs/global-btc-nodes/issues)
-[![Stars](https://img.shields.io/github/stars/virtualtradrs/global-btc-nodes?style=social)](https://github.com/virtualtradrs/global-btc-nodes/stargazers)
-
-![Bitcoin Node & Market Data Toolkit for AI Algorithmic Trading — live Bitcoin network & market data for reproducible algorithmic trading research](docs/assets/banner.png)
 
 ---
 
@@ -209,6 +209,13 @@ Run the committed baseline — it needs no network and no notebook, and prints t
 python scripts/run_baseline.py --check   # re-derive the metrics and diff them against the committed file
 ```
 
+Run the offline test suite — the same one CI runs on every push and pull request. No network: every fetch is served from fixtures.
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest tests -q
+```
+
 `check_repo.py` verifies that the community files, CI configuration and README structure are all present and wired up, and that every figure quoted in these docs still matches the committed data, then exits non-zero with a readable list if anything is missing or has drifted.
 
 That last check is `scripts/check_readme_numbers.py`, and you can run it on its own — the daily pipeline changes the candle count, the window dates and the baseline metrics, so a hand-written number goes stale within a day:
@@ -223,6 +230,14 @@ Fetching the dataset yourself is one command — it needs only `requests`:
 ```bash
 python scripts/fetch_data.py --dry-run   # print exactly what a run would write; touch no files
 python scripts/fetch_data.py             # fetch live data, validate, update data/
+```
+
+A real fetch changes `data/`, and that makes the figures quoted in these docs stale — the health check will then fail with a list of mismatches, exactly as designed. CI's daily job runs the same three commands after it fetches; locally you run them too:
+
+```bash
+python scripts/run_baseline.py               # re-derive results/ from the new candles
+python scripts/check_readme_numbers.py --fix # rewrite the quoted figures from the new data
+python scripts/check_repo.py                 # green again
 ```
 
 The notebooks under `notebooks/` (planned — see [Roadmap](#roadmap)) will run against the checked-in `data/` files without network access.
@@ -256,7 +271,32 @@ The notebooks under `notebooks/` (planned — see [Roadmap](#roadmap)) will run 
  LICENSE
  README.md
  requirements.txt
+ requirements-dev.txt
+ tests/                           # offline regression suite: fetch -> validate -> write
 ```
+
+---
+
+## Troubleshooting
+
+The three failures people actually hit, and what each one means.
+
+**`pip install -r requirements.txt` stops with `ERROR: Can not perform a '--user' install`.** Your shell has `PIP_USER=1` set, which tells pip to install into your user site-packages — and a virtualenv cannot see those. Clear it for the install, or use a fresh shell without it:
+
+```bash
+unset PIP_USER
+pip install -r requirements.txt
+```
+
+**`check_repo.py` fails with `README.md: ... says 'X', data says 'Y'`.** You (or a fetch) changed `data/`, and the prose now quotes the old numbers. That is the guard working, not a bug. Regenerate the figures from the files and re-run:
+
+```bash
+python scripts/run_baseline.py
+python scripts/check_readme_numbers.py --fix
+python scripts/check_repo.py
+```
+
+**`fetch_data.py` exits non-zero with `fetch failure: GET https://... failed after 4 attempts`.** A public API was unreachable from your machine or runner. Nothing is corrupted — the message `no tracked file was modified` is literal: the last good dataset is intact. Re-run later. If only `bitnodes.io` is unreachable the run still succeeds and writes the snapshot without the `node_network` block; the node series is then drawn with a gap rather than an invented value.
 
 ---
 

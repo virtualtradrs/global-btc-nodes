@@ -775,10 +775,20 @@ def main(argv: list[str] | None = None) -> int:
             f"{'replaced in place' if replaced else 'appended'}"
         )
         print(json.dumps(written_snapshot, indent=2))
+        rows_after = len(existing_candles)
+        dropped = rows_before + added - rows_after
         print(f"--- dry run: {csv_path} ---")
+        if dropped > 0:
+            # At the retention cap the append is not the whole story: --max-days
+            # drops the oldest rows off the front in the same run, so saying
+            # "existing rows untouched" here would be a lie about a file the
+            # user is being told they are seeing the exact future content of.
+            tail = f"{dropped} oldest row(s) dropped by --max-days"
+        else:
+            tail = "existing rows untouched"
         print(
-            f"columns {','.join(CSV_COLUMNS)} | rows {rows_before} -> {len(existing_candles)} | "
-            f"{added} new row(s) appended, existing rows untouched"
+            f"columns {','.join(CSV_COLUMNS)} | rows {rows_before} -> {rows_after} | "
+            f"{added} new row(s) appended, {tail}"
         )
         for row in added_rows:
             print(
