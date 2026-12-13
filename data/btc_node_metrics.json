@@ -1202,6 +1202,34 @@
       },
       "observation_count": 1,
       "first_seen_at": "2026-12-12T20:42:22Z"
+    },
+    {
+      "date": "2026-12-13",
+      "captured_at": "2026-12-13T19:54:40Z",
+      "chain": {
+        "tip_height": 980023,
+        "mempool_tx_count": 76061,
+        "mempool_vsize_bytes": 33708447,
+        "total_fee_sats": 4158852,
+        "fee_fastest_sat_vb": 1,
+        "fee_half_hour_sat_vb": 1,
+        "fee_hour_sat_vb": 1,
+        "fee_economy_sat_vb": 1,
+        "fee_minimum_sat_vb": 1,
+        "mempool_size_mb": 33.708
+      },
+      "node_network": {
+        "source": "bitnodes.io/api/v1/snapshots/latest",
+        "snapshot_timestamp": 1797189686,
+        "total_nodes_crawled": 22632,
+        "node_latest_height": 980016,
+        "reachable_nodes": 22896,
+        "reachability_percent": 98.85,
+        "round_complete": true,
+        "snapshot_age_seconds": 1994
+      },
+      "observation_count": 1,
+      "first_seen_at": "2026-12-13T19:54:40Z"
     }
   ]
 }
