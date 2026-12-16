@@ -122,7 +122,15 @@ def test_dry_run_on_a_full_window_prints_the_new_row_and_writes_nothing(tmp_path
     code, out, err = run_pipeline(data_dir, fixtures, "--dry-run", "--summary-file", str(summary_path))
 
     assert code == 0, err
-    assert f"rows {MAX_DAYS} -> {MAX_DAYS} | 1 new row(s) appended, existing rows untouched" in out
+    # At the cap the window does not grow: one row goes in at the back and one
+    # is dropped by --max-days at the front. The dry run used to report the
+    # second half of that as "existing rows untouched", which is not what
+    # happens to the file it is describing.
+    assert (
+        f"rows {MAX_DAYS} -> {MAX_DAYS} | 1 new row(s) appended, "
+        f"1 oldest row(s) dropped by --max-days"
+    ) in out
+    assert "existing rows untouched" not in out
     assert f"{LAST_CLOSED},{new_candle['open']:.2f},{new_candle['high']:.2f}" in out
     assert "--- dry run: nothing written; tracked files untouched ---" in out
     # Nothing on disk moved.
@@ -141,6 +149,8 @@ def test_dry_run_multi_day_gap_lists_every_row_that_would_be_appended(tmp_path):
 
     assert code == 0, err
     assert f"new closed candles      : 5 (2026-11-01 .. {LAST_CLOSED})" in out
+    # Below the retention cap nothing is dropped, and the dry run says so.
+    assert "rows 6 -> 11 | 5 new row(s) appended, existing rows untouched" in out
     for candle in backfill:
         assert f"{candle['date']},{candle['open']:.2f}" in out
     assert len(read_dataset(data_dir)) == 6  # unchanged on disk

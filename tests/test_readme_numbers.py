@@ -188,10 +188,13 @@ def test_fix_rewrites_the_figures_from_the_data(repo: Path):
     corrupted = readme.read_text(encoding="utf-8").replace("75,400.00", "75,979.90").replace("+9.56", "+9.03")
     readme.write_text(corrupted, encoding="utf-8")
 
-    changed, _comparisons, problems = figures.fix(repo)
+    changed, rewritten, comparisons, problems = figures.fix(repo)
 
     assert changed is True
     assert problems == []
+    # The count that is reported must be the figures that actually moved, not
+    # every figure that was inspected: the two are very different numbers.
+    assert 1 <= rewritten < comparisons
     assert figures.check(repo)[1] == []
     assert "75,400.00" in readme.read_text(encoding="utf-8")
     assert "+9.56" in readme.read_text(encoding="utf-8")

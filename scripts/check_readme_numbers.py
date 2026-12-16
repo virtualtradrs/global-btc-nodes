@@ -485,15 +485,23 @@ def check(root: Path) -> tuple[int, list[str]]:
     return comparisons, problems
 
 
-def fix(root: Path) -> tuple[bool, int, list[str]]:
-    """Write the measured value into every quoted figure. Returns (changed, comparisons, problems)."""
+def fix(root: Path) -> tuple[bool, int, int, list[str]]:
+    """Write the measured value into every quoted figure.
+
+    Returns (changed, rewritten, comparisons, problems). `rewritten` counts the
+    figures that actually moved, which is usually a small fraction of
+    `comparisons`: the daily job checks every figure and normally rewrites two
+    or three. Reporting only the number checked read as "47 figures updated"
+    after a run that changed four.
+    """
     root = Path(root)
     try:
         facts = load_facts(root)
     except FiguresUnavailable as exc:
-        return False, 0, [f"cannot refresh the README figures: {exc}"]
+        return False, 0, 0, [f"cannot refresh the README figures: {exc}"]
 
     comparisons = 0
+    rewritten = 0
     problems: list[str] = []
     changed_any = False
 
@@ -509,6 +517,7 @@ def fix(root: Path) -> tuple[bool, int, list[str]]:
                 print(f"check_readme_numbers: fixed {README}: {mismatch.label}: '{mismatch.said}' -> '{mismatch.actual}'")
             readme_path.write_text(text, encoding="utf-8")
             changed_any = True
+            rewritten += len(mismatches)
     else:
         problems.append(f"missing {README}")
 
@@ -529,7 +538,8 @@ def fix(root: Path) -> tuple[bool, int, list[str]]:
             print(f"check_readme_numbers: fixed {DATA_README}: {mismatch.label} -> current data")
         data_readme_path.write_text(text, encoding="utf-8")
         changed_any = True
-    return changed_any, comparisons, problems
+        rewritten += len(mismatches)
+    return changed_any, rewritten, comparisons, problems
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -540,14 +550,19 @@ def main(argv: list[str] | None = None) -> int:
 
     root = Path(args.root).resolve()
     if args.fix:
-        changed, comparisons, problems = fix(root)
+        changed, rewritten, comparisons, problems = fix(root)
         for problem in problems:
             print(f"check_readme_numbers: {problem}")
         if problems:
             print(f"\ncheck_readme_numbers: {len(problems)} problem(s) could not be fixed in {root}")
             return 1
-        state = "updated" if changed else "already current"
-        print(f"check_readme_numbers: OK - {comparisons} figures {state} in {root}")
+        if changed:
+            print(
+                f"check_readme_numbers: OK - {rewritten} of {comparisons} figures rewritten "
+                f"from the data in {root}"
+            )
+        else:
+            print(f"check_readme_numbers: OK - {comparisons} figures already current in {root}")
         return 0
 
     comparisons, problems = check(root)
