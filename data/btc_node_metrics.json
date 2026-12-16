@@ -1261,30 +1261,30 @@
     },
     {
       "date": "2026-12-16",
-      "captured_at": "2026-12-16T01:07:44Z",
+      "captured_at": "2026-12-16T15:57:12Z",
       "chain": {
-        "tip_height": 980346,
-        "mempool_tx_count": 82086,
-        "mempool_vsize_bytes": 35091458,
-        "total_fee_sats": 4406686,
-        "fee_fastest_sat_vb": 1,
-        "fee_half_hour_sat_vb": 1,
-        "fee_hour_sat_vb": 1,
-        "fee_economy_sat_vb": 1,
+        "tip_height": 980429,
+        "mempool_tx_count": 100529,
+        "mempool_vsize_bytes": 38865291,
+        "total_fee_sats": 15483662,
+        "fee_fastest_sat_vb": 6,
+        "fee_half_hour_sat_vb": 5,
+        "fee_hour_sat_vb": 4,
+        "fee_economy_sat_vb": 2,
         "fee_minimum_sat_vb": 1,
-        "mempool_size_mb": 35.091
+        "mempool_size_mb": 38.865
       },
       "node_network": {
         "source": "bitnodes.io/api/v1/snapshots/latest",
-        "snapshot_timestamp": 1797380285,
-        "total_nodes_crawled": 23488,
-        "node_latest_height": 980336,
-        "reachable_nodes": 23765,
-        "reachability_percent": 98.83,
+        "snapshot_timestamp": 1797434316,
+        "total_nodes_crawled": 23334,
+        "node_latest_height": 980428,
+        "reachable_nodes": 23633,
+        "reachability_percent": 98.73,
         "round_complete": true,
-        "snapshot_age_seconds": 2979
+        "snapshot_age_seconds": 2316
       },
-      "observation_count": 1,
+      "observation_count": 2,
       "first_seen_at": "2026-12-16T01:07:44Z"
     }
   ]
