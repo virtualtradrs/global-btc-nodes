@@ -1,13 +1,13 @@
 {
   "script_version": "1.0.0",
   "script": "scripts/run_baseline.py",
-  "as_of_date": "2026-12-15",
+  "as_of_date": "2026-12-16",
   "dataset_path": "data/btc_market_daily.csv",
   "dataset_rows": 730,
-  "dataset_last_close": 44238.6,
+  "dataset_last_close": 43980.8,
   "period": {
-    "start_date": "2025-03-25",
-    "end_date": "2026-12-15",
+    "start_date": "2025-03-26",
+    "end_date": "2026-12-16",
     "trading_days": 631,
     "calendar_days": 630,
     "warmup_rows_used": 99
@@ -42,17 +42,17 @@
       "round_trips": 4
     },
     "buy_and_hold": {
-      "total_return_pct": -49.49,
-      "cagr_pct": -32.7,
+      "total_return_pct": -49.46,
+      "cagr_pct": -32.68,
       "max_drawdown_pct": 65.51,
       "num_trades": 1,
       "win_rate_pct": 0.0,
       "pct_time_in_market": 100.0,
-      "final_equity": 5050.67,
+      "final_equity": 5053.55,
       "round_trips": 1
     }
   },
-  "outperformance_vs_buy_and_hold_pct": 27.53,
+  "outperformance_vs_buy_and_hold_pct": 27.5,
   "notes": "Price-only baseline on the committed BTC-USD daily candles; the node/mempool telemetry in data/btc_node_metrics.json has too few daily snapshots to be used as a backtest input. This is a measurement floor for future models, not trading advice and not a strategy recommendation.",
   "diagnostics": {
     "sma_crossover_20_100": {
