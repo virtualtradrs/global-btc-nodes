@@ -11,6 +11,14 @@
 
 ![Bitcoin Node & Market Data Toolkit for AI Algorithmic Trading — live Bitcoin network & market data for reproducible algorithmic trading research](docs/assets/banner.png)
 
+![BTC-USD daily close over the committed window, 2024-12-22 to 2026-12-21, from data/btc_market_daily.csv](docs/assets/price.png)
+
+*BTC-USD daily close over the committed window — every one of the 730 candles in `data/btc_market_daily.csv`, 2024-12-22 to 2026-12-21, plotted as-is.*
+
+![SMA 20/100 baseline equity curve against buy-and-hold, both net of costs and both ending below the starting capital](docs/assets/baseline_equity.png)
+
+*SMA 20/100 baseline equity against buy-and-hold on the same data, net of 0.15% per fill — both strategies lost money: $10,000 ended at $7,803.73 (−21.96%) for the crossover and $5,444.33 (−45.56%) for buy-and-hold.*
+
 ### Why star this repo
 
 - **Live daily pipeline, real versioned data.** A scheduled GitHub Actions job fetches *Bitcoin network telemetry* and *BTC-USD market data* every day, validates it, and commits only what changed — no heartbeat commits, no hand-written rows. The committed dataset currently holds **730 closed daily candles (2024-12-22 → 2026-12-21)** plus **53 node/mempool snapshots (2026-10-13 → 2026-12-22)**; both files keep the most recent 730 entries (`--max-days`), so the window rolls forward as new data lands.
@@ -256,7 +264,7 @@ The notebooks under `notebooks/` (planned — see [Roadmap](#roadmap)) will run 
    ├── btc_node_metrics.json      # generated: daily chain + node-network snapshots
    └── btc_market_daily.csv       # generated: closed daily BTC-USD candles
  docs/
-   ├── assets/                    # banner + showcase chart, drawn from data/ by assets/make_assets.py
+   ├── assets/                    # banner, price, showcase and baseline charts, drawn from data/ by assets/make_assets.py
    └── legacy/                    # the original Global BTC Nodes Dashboard README, preserved verbatim
  results/
    ├── README.md                  # what the committed artifacts are and how to regenerate them
