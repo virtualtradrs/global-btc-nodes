@@ -264,12 +264,139 @@ def make_showcase(candles: list[tuple[datetime, float, float]], snaps: list[dict
     plt.close(fig)
 
 
+def _style_axes(ax) -> None:
+    ax.set_facecolor(BG)
+    for side in ax.spines.values():
+        side.set_color(GRID)
+    ax.tick_params(colors=MUTED, labelsize=10)
+    ax.grid(color=GRID, linewidth=0.7, alpha=0.9)
+    ax.set_axisbelow(True)
+
+
+def make_price_chart(candles: list[tuple[datetime, float, float]]) -> None:
+    """Every closed daily candle in data/btc_market_daily.csv, as a standalone chart."""
+    dates = [c[0] for c in candles]
+    closes = [c[1] for c in candles]
+
+    fig, ax = plt.subplots(figsize=(12.8, 6.4), dpi=100, facecolor=BG)
+    fig.subplots_adjust(left=0.075, right=0.965, top=0.86, bottom=0.13)
+    _style_axes(ax)
+    ax.plot(dates, closes, color=ORANGE, linewidth=1.8)
+    ax.fill_between(dates, closes, min(closes), color=ORANGE, alpha=0.10, linewidth=0)
+
+    hi = max(candles, key=lambda c: c[1])
+    lo = min(candles, key=lambda c: c[1])
+    last = candles[-1]
+    for point, label, ha, va, offset in (
+        (hi, f"highest close ${hi[1]:,.2f}  {hi[0]:%Y-%m-%d}", "center", "bottom", (0, 10)),
+        (lo, f"lowest close ${lo[1]:,.2f}  {lo[0]:%Y-%m-%d}", "right", "top", (-6, -20)),
+        (last, f"latest close ${last[1]:,.2f}  {last[0]:%Y-%m-%d}", "right", "bottom", (-10, 42)),
+    ):
+        ax.scatter([point[0]], [point[1]], s=24, color="#ffffff", zorder=5)
+        ax.annotate(
+            label,
+            xy=(point[0], point[1]),
+            xytext=offset,
+            textcoords="offset points",
+            color=FG,
+            fontsize=10,
+            ha=ha,
+            va=va,
+        )
+    ax.set_ylim(min(closes) * 0.86, max(closes) * 1.09)
+    ax.set_xlim(dates[0], dates[-1])
+    ax.yaxis.set_major_formatter(lambda v, _: usd(v))
+    ax.xaxis.set_major_locator(mdates.MonthLocator(interval=2))
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y-%m"))
+    ax.set_title(
+        f"BTC-USD daily close, {dates[0]:%Y-%m-%d} to {dates[-1]:%Y-%m-%d}  "
+        f"({len(candles)} closed candles, data/btc_market_daily.csv)",
+        color=FG,
+        fontsize=13,
+        loc="left",
+    )
+    ax.set_ylabel("USD (close)", color=MUTED, fontsize=10)
+    fig.savefig(ASSETS / "price.png", facecolor=BG)
+    plt.close(fig)
+
+
+def make_baseline_chart() -> None:
+    """SMA 20/100 baseline equity vs buy-and-hold, computed by scripts/run_baseline.py."""
+    import sys
+
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import run_baseline  # noqa: PLC0415
+
+    dates, closes = run_baseline.load_candles(CSV_PATH)
+    params = run_baseline.CONFIG
+    start_index = max(int(params["slow_window"]), int(params["warmup_rows"])) - 1
+    cost_rate = (
+        float(params["fee_pct_per_side"]) + float(params["slippage_pct_per_side"])
+    ) / 100.0
+    capital = float(params["start_capital_usd"])
+    crossover = run_baseline.run_sma_crossover(dates, closes, start_index, cost_rate, capital)
+    hold = run_baseline.run_buy_and_hold(closes, start_index, cost_rate, capital)
+    xs = [datetime.strptime(d, "%Y-%m-%d") for d in dates[start_index:]]
+    sma_equity = crossover["equity"]
+    hold_equity = hold["equity"]
+
+    fig, ax = plt.subplots(figsize=(12.8, 6.4), dpi=100, facecolor=BG)
+    fig.subplots_adjust(left=0.085, right=0.965, top=0.86, bottom=0.11)
+    _style_axes(ax)
+    ax.axhline(
+        capital,
+        color=MUTED,
+        linewidth=1.0,
+        linestyle="--",
+        alpha=0.8,
+        label=f"starting capital ${capital:,.0f}",
+    )
+    ax.plot(
+        xs,
+        sma_equity,
+        color=BLUE,
+        linewidth=1.8,
+        label=f"SMA {params['fast_window']}/{params['slow_window']} crossover  "
+        f"ends ${sma_equity[-1]:,.2f} ({sma_equity[-1] / capital - 1.0:+.2%})",
+    )
+    ax.plot(
+        xs,
+        hold_equity,
+        color=ORANGE,
+        linewidth=1.8,
+        label=f"buy & hold  ends ${hold_equity[-1]:,.2f} ({hold_equity[-1] / capital - 1.0:+.2%})",
+    )
+    ax.set_xlim(xs[0], xs[-1])
+    ax.yaxis.set_major_formatter(lambda v, _: usd(v))
+    ax.xaxis.set_major_locator(mdates.MonthLocator(interval=2))
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y-%m"))
+    ax.set_title(
+        f"Baseline equity, SMA {params['fast_window']}/{params['slow_window']} vs buy-and-hold, "
+        f"{dates[start_index]} to {dates[-1]}  ·  net of {cost_rate * 100:.2f}% per fill  ·  "
+        "both strategies lost money",
+        color=FG,
+        fontsize=13,
+        loc="left",
+    )
+    ax.set_ylabel(f"equity, USD (start ${capital:,.0f})", color=MUTED, fontsize=10)
+    legend = ax.legend(loc="lower left", frameon=False, fontsize=10)
+    for text in legend.get_texts():
+        text.set_color(FG)
+    fig.savefig(ASSETS / "baseline_equity.png", facecolor=BG)
+    plt.close(fig)
+
+
 def main() -> int:
     candles = load_candles()
     snaps = load_snapshots()
     make_banner(candles)
     make_showcase(candles, snaps)
-    print(f"banner.png + showcase.png written from {len(candles)} candles and {len(snaps)} snapshots")
+    make_price_chart(candles)
+    make_baseline_chart()
+    print(
+        f"banner.png + showcase.png + price.png written from {len(candles)} candles and "
+        f"{len(snaps)} snapshots; baseline_equity.png from scripts/run_baseline.py"
+    )
     return 0
 
 
