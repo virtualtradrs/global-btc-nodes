@@ -1,7 +1,8 @@
 # Bitcoin Node & Market Data Toolkit for AI Algorithmic Trading
 
-**An open-source home for the live Bitcoin node & market dataset this project publishes, and for the algorithmic-trading research scaffolding built on top of it: a scheduled pipeline that versions real Bitcoin network telemetry and BTC-USD market data into the repository, plus the reproducible quantitative experiments and AI-driven strategy work that consume it.**
+**Free, daily-updated Bitcoin node & BTC-USD dataset — zero API keys, versioned in Git, with reproducible algorithmic-trading research scaffolding.**
 
+[![Live Dashboard](https://img.shields.io/badge/LIVE_DEMO-Interactive_Dashboard-00ff88?style=for-the-badge&logo=bitcoin&logoColor=000000&labelColor=050b07)](https://virtualtradrs.github.io/global-btc-nodes/)
 [![CI](https://img.shields.io/github/actions/workflow/status/virtualtradrs/global-btc-nodes/ci.yml?branch=main&label=CI&logo=github&logoColor=white)](https://github.com/virtualtradrs/global-btc-nodes/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/downloads/)
@@ -9,7 +10,11 @@
 [![Issues](https://img.shields.io/github/issues/virtualtradrs/global-btc-nodes?logo=github)](https://github.com/virtualtradrs/global-btc-nodes/issues)
 [![Stars](https://img.shields.io/github/stars/virtualtradrs/global-btc-nodes?style=social)](https://github.com/virtualtradrs/global-btc-nodes/stargazers)
 
-![Bitcoin Node & Market Data Toolkit for AI Algorithmic Trading — live Bitcoin network & market data for reproducible algorithmic trading research](docs/assets/banner.png)
+<a href="https://virtualtradrs.github.io/global-btc-nodes/">
+  <img src="docs/assets/social-preview.png" alt="Daily Bitcoin Node & BTC-USD Dataset — interactive dashboard preview" width="100%" />
+</a>
+
+> **📊 [Open the Live Interactive Dashboard →](https://virtualtradrs.github.io/global-btc-nodes/)** — renders BTC-USD daily candles, SMA 20/100 equity curve, mempool size, fees, and reachable-node counts straight from `data/` and `results/`.
 
 ![BTC-USD daily close over the committed window, 2024-12-22 to 2026-12-21, from data/btc_market_daily.csv](docs/assets/price.png)
 
@@ -28,7 +33,7 @@
 - **Machine learning strategy layer, kept honest.** Signals, cost-aware backtests and a paper-trading (trading-bot) adapter are the *next* milestone and are labelled **planned** everywhere in this README — there are no invented accuracy numbers, benchmarks or user counts, only measured results and explicit "not built yet" labels.
 - **Good first issues for contributors, MIT licensed.** Entry-point tasks are scoped to be finished in one sitting with the exact files named in the issue, and everything here is reusable under a permissive license.
 
-> **Related / original project:** this repository previously hosted the *Global BTC Nodes Dashboard*. Its original README is preserved verbatim at [`docs/legacy/global-btc-nodes-readme.md`](docs/legacy/global-btc-nodes-readme.md) and its live demo still runs at [global-btc-nodes.preview.emergentagent.com](https://global-btc-nodes.preview.emergentagent.com/).
+> **Related / original project:** this repository previously hosted the *Global BTC Nodes Dashboard*. Its original README is preserved verbatim at [`docs/legacy/global-btc-nodes-readme.md`](docs/legacy/global-btc-nodes-readme.md) and the live interactive dashboard is published from this repo at [virtualtradrs.github.io/global-btc-nodes](https://virtualtradrs.github.io/global-btc-nodes/).
 
 ---
 

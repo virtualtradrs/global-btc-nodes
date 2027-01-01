@@ -1,0 +1,709 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Global BTC Nodes & Market Dashboard — Virtual Traders</title>
+  <meta name="description" content="Free, daily-updated Bitcoin node telemetry, mempool metrics, BTC-USD market candles, and reproducible SMA 20/100 backtest — zero API keys, versioned in Git." />
+  <meta name="theme-color" content="#000000" />
+  <meta property="og:title" content="Global BTC Nodes & Market Dashboard" />
+  <meta property="og:description" content="Free, daily-updated Bitcoin node & BTC-USD dataset — zero API keys, versioned in Git." />
+  <meta property="og:image" content="https://raw.githubusercontent.com/virtualtradrs/global-btc-nodes/main/docs/assets/social-preview.png" />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23000'/%3E%3Ctext x='16' y='23' font-family='monospace' font-size='19' fill='%2300ff88' text-anchor='middle'%3E%3E_%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #000000;
+      --panel: #050b07;
+      --panel-2: #08120c;
+      --line: rgba(0, 255, 136, 0.16);
+      --line-strong: rgba(0, 255, 136, 0.42);
+      --green: #00ff88;
+      --blue: #52beff;
+      --amber: #ffbd2e;
+      --red: #ff5f56;
+      --text: #eafff4;
+      --muted: #8cb29e;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--text);
+      font-family: var(--sans); line-height: 1.5;
+      background-image:
+        linear-gradient(rgba(0,255,136,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,255,136,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+    a { color: var(--green); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(0,0,0,0.88); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner {
+      max-width: 1240px; margin: 0 auto; padding: 0.85rem 1.25rem;
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 0.65rem;
+      font-family: var(--mono); font-weight: 700; font-size: 0.96rem; color: var(--text);
+    }
+    .blip {
+      width: 9px; height: 9px; border-radius: 50%; background: var(--green);
+      box-shadow: 0 0 12px var(--green); animation: pulse 2.2s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+    .nav-actions { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 0.45rem;
+      font-family: var(--mono); font-size: 0.8rem; font-weight: 600;
+      padding: 0.48rem 0.9rem; border-radius: 8px;
+      border: 1px solid var(--line-strong); background: rgba(0,255,136,0.06);
+      color: var(--green); cursor: pointer; transition: transform .15s, background .15s;
+    }
+    .btn:hover { background: rgba(0,255,136,0.14); transform: translateY(-1px); text-decoration: none; }
+    .btn.solid { background: var(--green); color: #001b0e; border-color: var(--green); }
+    .btn.solid:hover { background: #33ff9f; }
+    .btn.ghost { border-color: var(--line); color: var(--muted); background: transparent; }
+    .btn.ghost:hover { color: var(--text); border-color: var(--line-strong); }
+
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 1.75rem 1.25rem 3.5rem; }
+    .hero { margin-bottom: 1.5rem; }
+    .eyebrow {
+      font-family: var(--mono); font-size: 0.78rem; color: var(--green);
+      letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 0.5rem;
+    }
+    h1 {
+      margin: 0 0 0.5rem; font-size: clamp(1.75rem, 3.4vw, 2.6rem);
+      line-height: 1.15; letter-spacing: -0.02em;
+    }
+    h1 span { color: var(--green); }
+    .subtitle { margin: 0; color: var(--muted); font-size: 1rem; max-width: 720px; }
+
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 0.85rem; margin: 1.5rem 0;
+    }
+    .kpi {
+      background: var(--panel); border: 1px solid var(--line);
+      border-radius: 14px; padding: 1rem 1.1rem;
+    }
+    .kpi-label {
+      font-family: var(--mono); font-size: 0.72rem; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.06em;
+    }
+    .kpi-val {
+      font-family: var(--mono); font-size: 1.45rem; font-weight: 700;
+      margin: 0.35rem 0 0.15rem; color: var(--text);
+    }
+    .kpi-val.pos { color: var(--green); }
+    .kpi-val.neg { color: var(--red); }
+    .kpi-sub { font-family: var(--mono); font-size: 0.73rem; color: var(--muted); }
+
+    .card {
+      background: var(--panel); border: 1px solid var(--line);
+      border-radius: 16px; padding: 1.2rem 1.25rem; margin-bottom: 1.15rem;
+    }
+    .card-head {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      gap: 1rem; flex-wrap: wrap; margin-bottom: 0.9rem;
+    }
+    .card-title { margin: 0; font-size: 1.08rem; font-weight: 700; }
+    .card-desc { margin: 0.2rem 0 0; font-size: 0.84rem; color: var(--muted); }
+    .controls { display: flex; gap: 0.35rem; flex-wrap: wrap; align-items: center; }
+    .pill {
+      font-family: var(--mono); font-size: 0.74rem; font-weight: 600;
+      padding: 0.32rem 0.68rem; border-radius: 7px;
+      border: 1px solid var(--line); background: var(--panel-2);
+      color: var(--muted); cursor: pointer; transition: all .12s;
+    }
+    .pill:hover { color: var(--text); border-color: var(--line-strong); }
+    .pill.active {
+      background: rgba(0,255,136,0.16); color: var(--green); border-color: var(--green);
+    }
+    .chart-wrap { position: relative; width: 100%; height: 320px; }
+    .chart-wrap.sm { height: 270px; }
+    canvas { display: block; width: 100%; height: 100%; }
+    .tooltip {
+      position: absolute; pointer-events: none; opacity: 0;
+      background: rgba(3, 12, 7, 0.96); border: 1px solid var(--line-strong);
+      border-radius: 10px; padding: 0.55rem 0.75rem;
+      font-family: var(--mono); font-size: 0.74rem; color: var(--text);
+      white-space: nowrap; z-index: 10; box-shadow: 0 10px 28px rgba(0,0,0,0.65);
+      transition: opacity .08s;
+    }
+    .legend {
+      display: flex; gap: 1.1rem; flex-wrap: wrap; margin-top: 0.65rem;
+      font-family: var(--mono); font-size: 0.75rem; color: var(--muted);
+    }
+    .legend i {
+      display: inline-block; width: 10px; height: 10px; border-radius: 2px;
+      margin-right: 0.4rem; vertical-align: -1px;
+    }
+
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1.15rem; }
+    @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+
+    .metrics-table {
+      width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 0.82rem;
+    }
+    .metrics-table th, .metrics-table td {
+      padding: 0.62rem 0.5rem; border-bottom: 1px solid var(--line); text-align: right;
+    }
+    .metrics-table th:first-child, .metrics-table td:first-child { text-align: left; }
+    .metrics-table th { color: var(--muted); font-weight: 600; font-size: 0.74rem; text-transform: uppercase; }
+    .metrics-table tr:last-child td { border-bottom: 0; }
+
+    .cli-box {
+      background: #020604; border: 1px solid var(--line); border-radius: 12px;
+      padding: 0.9rem 1rem; display: flex; align-items: center; justify-content: space-between;
+      gap: 0.8rem; flex-wrap: wrap; font-family: var(--mono); font-size: 0.8rem; color: var(--green);
+      margin-top: 0.8rem;
+    }
+    .notice {
+      background: rgba(255,189,46,0.06); border: 1px solid rgba(255,189,46,0.3);
+      border-radius: 12px; padding: 0.9rem 1.1rem; font-size: 0.86rem; color: #f6dfaa;
+      margin-bottom: 1.2rem;
+    }
+    .footer {
+      border-top: 1px solid var(--line); margin-top: 2rem; padding-top: 1.35rem;
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1rem;
+      font-family: var(--mono); font-size: 0.78rem; color: var(--muted);
+    }
+    .status-err {
+      padding: 1.1rem; border: 1px solid rgba(255,95,86,0.4); border-radius: 12px;
+      background: rgba(255,95,86,0.08); color: #ffc5c2; font-family: var(--mono); font-size: 0.84rem;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="blip"></span>
+        <span>&gt;_ global-btc-nodes</span>
+      </div>
+      <nav class="nav-actions">
+        <a class="btn ghost" href="https://virtualtradrs.github.io/">Virtual Traders</a>
+        <a class="btn ghost" href="./data/btc_market_daily.csv" download>CSV</a>
+        <a class="btn ghost" href="./data/btc_node_metrics.json" download>JSON</a>
+        <a class="btn ghost" id="shareX" target="_blank" rel="noopener">Share on X</a>
+        <a class="btn solid" href="https://github.com/virtualtradrs/global-btc-nodes" target="_blank" rel="noopener">★ Star on GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="eyebrow">Live Open-Source Telemetry • Updated Daily via GitHub Actions</div>
+      <h1>Daily Bitcoin Node &amp; <span>BTC-USD Dataset</span></h1>
+      <p class="subtitle">
+        Every chart below renders directly from the versioned JSON &amp; CSV files committed to this repository — zero API keys, zero cherry-picking, zero invented benchmarks.
+      </p>
+    </section>
+
+    <div id="errorBox"></div>
+
+    <section class="kpi-grid" id="kpiGrid">
+      <div class="kpi"><div class="kpi-label">Latest BTC-USD Close</div><div class="kpi-val" id="kpiClose">—</div><div class="kpi-sub" id="kpiCloseDate">loading...</div></div>
+      <div class="kpi"><div class="kpi-label">Window Change</div><div class="kpi-val" id="kpiChange">—</div><div class="kpi-sub" id="kpiWindow">730 daily candles</div></div>
+      <div class="kpi"><div class="kpi-label">Reachable BTC Nodes</div><div class="kpi-val pos" id="kpiNodes">—</div><div class="kpi-sub" id="kpiNodesDate">bitnodes.io</div></div>
+      <div class="kpi"><div class="kpi-label">Mempool Tx Count</div><div class="kpi-val" id="kpiMempool">—</div><div class="kpi-sub" id="kpiMempoolMb">mempool.space</div></div>
+      <div class="kpi"><div class="kpi-label">Fastest Fee Rate</div><div class="kpi-val" id="kpiFee">—</div><div class="kpi-sub">sat/vB recommended</div></div>
+      <div class="kpi"><div class="kpi-label">SMA 20/100 vs Hold</div><div class="kpi-val pos" id="kpiAlpha">—</div><div class="kpi-sub">net of 0.15% / fill</div></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">BTC-USD Daily Close &amp; Moving Averages</h2>
+          <p class="card-desc">Source: <code>data/btc_market_daily.csv</code> (Kraken primary, Coinbase fallback)</p>
+        </div>
+        <div class="controls" id="tfControls">
+          <button class="pill" data-days="30">30D</button>
+          <button class="pill" data-days="90">90D</button>
+          <button class="pill" data-days="180">180D</button>
+          <button class="pill" data-days="365">1Y</button>
+          <button class="pill active" data-days="0">ALL</button>
+          <button class="pill active" id="toggleSma20">SMA 20</button>
+          <button class="pill active" id="toggleSma100">SMA 100</button>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="priceCanvas"></canvas>
+        <div class="tooltip" id="priceTip"></div>
+      </div>
+      <div class="legend">
+        <span><i style="background:#00ff88"></i>BTC-USD Close</span>
+        <span><i style="background:#52beff"></i>SMA 20</span>
+        <span><i style="background:#ffbd2e"></i>SMA 100</span>
+      </div>
+    </section>
+
+    <div class="two-col">
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Honest Baseline: $10,000 Equity Curve</h2>
+            <p class="card-desc">Long-only SMA 20/100 vs Buy &amp; Hold — zero look-ahead, net of fees &amp; slippage.</p>
+          </div>
+        </div>
+        <div class="chart-wrap sm">
+          <canvas id="equityCanvas"></canvas>
+          <div class="tooltip" id="equityTip"></div>
+        </div>
+        <div class="legend">
+          <span><i style="background:#00ff88"></i>SMA 20/100 Crossover</span>
+          <span><i style="background:#ff5f56"></i>Buy &amp; Hold BTC-USD</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Bitcoin Network Telemetry</h2>
+            <p class="card-desc">Source: <code>data/btc_node_metrics.json</code> (<span id="snapCount">—</span> daily snapshots)</p>
+          </div>
+          <div class="controls" id="netControls">
+            <button class="pill active" data-metric="nodes">Nodes</button>
+            <button class="pill" data-metric="mempool_mb">Mempool MB</button>
+            <button class="pill" data-metric="tx_count">Tx Count</button>
+            <button class="pill" data-metric="fee">Fee sat/vB</button>
+          </div>
+        </div>
+        <div class="chart-wrap sm">
+          <canvas id="netCanvas"></canvas>
+          <div class="tooltip" id="netTip"></div>
+        </div>
+        <div class="legend" id="netLegend">
+          <span><i style="background:#00ff88"></i>Reachable Bitcoin Nodes</span>
+        </div>
+      </section>
+    </div>
+
+    <div class="two-col">
+      <section class="card">
+        <h2 class="card-title">Measured Backtest Summary</h2>
+        <p class="card-desc" style="margin-bottom:0.8rem">Loaded directly from <code>results/baseline_results.json</code> (<span id="btPeriod">—</span>)</p>
+        <table class="metrics-table" id="metricsTable">
+          <thead>
+            <tr><th>Metric</th><th>SMA 20/100</th><th>Buy &amp; Hold</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">Reproduce Locally in 10 Seconds</h2>
+        <p class="card-desc">Standard library only — no API keys, no notebook needed.</p>
+        <div class="cli-box">
+          <span id="cloneCmd">git clone https://github.com/virtualtradrs/global-btc-nodes.git &amp;&amp; cd global-btc-nodes &amp;&amp; python3 scripts/run_baseline.py --check</span>
+          <button class="btn" id="copyCmd" type="button">Copy</button>
+        </div>
+        <div style="margin-top:1rem;display:flex;gap:0.6rem;flex-wrap:wrap;">
+          <a class="btn solid" href="https://github.com/virtualtradrs/global-btc-nodes" target="_blank" rel="noopener">★ Star Repo</a>
+          <a class="btn" href="https://github.com/virtualtradrs/global-btc-nodes/issues?q=is%3Aopen+label%3A%22good+first+issue%22" target="_blank" rel="noopener">Good First Issues</a>
+          <a class="btn ghost" href="https://virtualtradrs.github.io/build-your-own-trading-bot/" target="_blank" rel="noopener">Trading Bot Roadmap ↗</a>
+        </div>
+        <p style="margin:0.9rem 0 0;font-size:0.8rem;color:var(--muted);">
+          Educational &amp; research data only — not financial advice. Licensed MIT by <a href="https://github.com/virtualtradrs">Virtual Traders</a>.
+        </p>
+      </section>
+    </div>
+
+    <div class="notice">
+      <strong>Honesty Note:</strong> In the committed measurement window, <em>both</em> SMA 20/100 and buy-and-hold lost money net of costs — the rule simply reduced drawdown and lost less than holding. Every figure is derived directly from committed git data and verified in CI.
+    </div>
+
+    <footer class="footer">
+      <span>Built in the open by <a href="https://github.com/virtualtradrs">virtualtradrs</a> • MIT License</span>
+      <span>
+        <a href="https://virtualtradrs.github.io/cybersecurity-roadmap/">Cybersecurity Roadmap</a> ·
+        <a href="https://virtualtradrs.github.io/ethical-hacking-roadmap/">Ethical Hacking</a> ·
+        <a href="https://github.com/virtualtradrs/global-btc-nodes">Source Code</a>
+      </span>
+    </footer>
+  </main>
+
+  <script>
+  (() => {
+    const fmtUSD = (n) => "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmtInt = (n) => Number(n).toLocaleString("en-US");
+    const fmtPct = (n) => `${n >= 0 ? "+" : ""}${Number(n).toFixed(2)}%`;
+
+    const shareText = encodeURIComponent("Free, daily-updated Bitcoin node & BTC-USD dataset — zero API keys, versioned in Git + interactive dashboard with honest SMA 20/100 backtest.");
+    const shareUrl = encodeURIComponent("https://virtualtradrs.github.io/global-btc-nodes/");
+    document.getElementById("shareX").href = `https://twitter.com/intent/tweet?text=${shareText}&url=${shareUrl}`;
+
+    document.getElementById("copyCmd").addEventListener("click", async () => {
+      const txt = document.getElementById("cloneCmd").textContent;
+      try {
+        await navigator.clipboard.writeText(txt);
+        const b = document.getElementById("copyCmd");
+        b.textContent = "Copied!";
+        setTimeout(() => (b.textContent = "Copy"), 1500);
+      } catch {}
+    });
+
+    function parseCSV(text) {
+      const lines = text.trim().split(/\r?\n/);
+      const headers = lines[0].split(",");
+      return lines.slice(1).filter(Boolean).map((line) => {
+        const cols = line.split(",");
+        const obj = {};
+        headers.forEach((h, i) => (obj[h] = cols[i]));
+        obj.close = Number(obj.close);
+        obj.open = Number(obj.open);
+        obj.high = Number(obj.high);
+        obj.low = Number(obj.low);
+        obj.volume = Number(obj.volume);
+        return obj;
+      });
+    }
+
+    function computeSMA(values, window) {
+      const out = new Array(values.length).fill(null);
+      let sum = 0;
+      for (let i = 0; i < values.length; i++) {
+        sum += values[i];
+        if (i >= window) sum -= values[i - window];
+        if (i >= window - 1) out[i] = sum / window;
+      }
+      return out;
+    }
+
+    // Replicates run_baseline.py: signal at day t close applies from t+1 close; 0.15% cost per fill
+    function computeEquityCurves(candles, baseline) {
+      const fastW = baseline.params.fast_window;
+      const slowW = baseline.params.slow_window;
+      const warmup = baseline.params.warmup_rows;
+      const cost = (baseline.params.fee_pct_per_side + baseline.params.slippage_pct_per_side) / 100;
+      const startCap = baseline.params.start_capital_usd;
+      const closes = candles.map((c) => c.close);
+      const smaF = computeSMA(closes, fastW);
+      const smaS = computeSMA(closes, slowW);
+      const startIdx = Math.max(slowW, warmup) - 1;
+
+      const dates = [];
+      const eqSma = [];
+      const eqBh = [];
+
+      let cash = startCap;
+      let units = 0;
+      let inPos = false;
+      let bhUnits = 0;
+
+      for (let i = startIdx; i < candles.length; i++) {
+        const px = closes[i];
+        if (i === startIdx) {
+          bhUnits = (startCap * (1 - cost)) / px;
+          dates.push(candles[i].date);
+          eqSma.push(cash);
+          eqBh.push(bhUnits * px);
+          continue;
+        }
+        const prevF = smaF[i - 1];
+        const prevS = smaS[i - 1];
+        const wantPos = prevF !== null && prevS !== null && prevF > prevS;
+        if (wantPos && !inPos) {
+          units = (cash * (1 - cost)) / px;
+          cash = 0;
+          inPos = true;
+        } else if (!wantPos && inPos) {
+          cash = units * px * (1 - cost);
+          units = 0;
+          inPos = false;
+        }
+        dates.push(candles[i].date);
+        eqSma.push(inPos ? units * px : cash);
+        eqBh.push(bhUnits * px);
+      }
+      return { dates, eqSma, eqBh };
+    }
+
+    function drawLineChart(canvas, tipEl, labels, seriesList, yFmt) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(rect.width, 280);
+      const h = Math.max(rect.height, 180);
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const padL = 68, padR = 16, padT = 16, padB = 30;
+      const cw = w - padL - padR;
+      const ch = h - padT - padB;
+
+      let vmin = Infinity, vmax = -Infinity;
+      for (const s of seriesList) {
+        if (!s.visible) continue;
+        for (const v of s.data) {
+          if (v === null || Number.isNaN(v)) continue;
+          if (v < vmin) vmin = v;
+          if (v > vmax) vmax = v;
+        }
+      }
+      if (!Number.isFinite(vmin)) { vmin = 0; vmax = 1; }
+      const margin = (vmax - vmin) * 0.08 || Math.abs(vmax) * 0.05 || 1;
+      vmin -= margin; vmax += margin;
+
+      const xAt = (i) => padL + (i / Math.max(labels.length - 1, 1)) * cw;
+      const yAt = (v) => padT + ch - ((v - vmin) / (vmax - vmin)) * ch;
+
+      function render(hoverIdx = -1) {
+        ctx.clearRect(0, 0, w, h);
+        // Horizontal grid + Y labels
+        ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        const steps = 4;
+        for (let g = 0; g <= steps; g++) {
+          const val = vmin + (g / steps) * (vmax - vmin);
+          const gy = yAt(val);
+          ctx.strokeStyle = "rgba(0,255,136,0.09)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(padL, gy);
+          ctx.lineTo(w - padR, gy);
+          ctx.stroke();
+          ctx.fillStyle = "#8cb29e";
+          ctx.fillText(yFmt(val), padL - 8, gy);
+        }
+        // X labels
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        const xTicks = Math.min(5, labels.length);
+        for (let t = 0; t < xTicks; t++) {
+          const idx = Math.round((t / Math.max(xTicks - 1, 1)) * (labels.length - 1));
+          ctx.fillStyle = "#8cb29e";
+          ctx.fillText(labels[idx], xAt(idx), h - padB + 8);
+        }
+
+        // Series lines
+        for (const s of seriesList) {
+          if (!s.visible) continue;
+          ctx.save();
+          ctx.beginPath();
+          let started = false;
+          let firstX = 0, lastX = 0;
+          for (let i = 0; i < s.data.length; i++) {
+            const v = s.data[i];
+            if (v === null || Number.isNaN(v)) { started = false; continue; }
+            const px = xAt(i), py = yAt(v);
+            if (!started) { ctx.moveTo(px, py); started = true; firstX = px; }
+            else ctx.lineTo(px, py);
+            lastX = px;
+          }
+          ctx.strokeStyle = s.color;
+          ctx.lineWidth = s.width || 2;
+          ctx.stroke();
+
+          if (s.fill) {
+            ctx.lineTo(lastX, padT + ch);
+            ctx.lineTo(firstX, padT + ch);
+            ctx.closePath();
+            ctx.fillStyle = s.fill;
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // Hover crosshair
+        if (hoverIdx >= 0 && hoverIdx < labels.length) {
+          const hx = xAt(hoverIdx);
+          ctx.strokeStyle = "rgba(0,255,136,0.45)";
+          ctx.setLineDash([4, 4]);
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(hx, padT);
+          ctx.lineTo(hx, padT + ch);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          for (const s of seriesList) {
+            if (!s.visible) continue;
+            const v = s.data[hoverIdx];
+            if (v === null || Number.isNaN(v)) continue;
+            ctx.beginPath();
+            ctx.arc(hx, yAt(v), 4, 0, Math.PI * 2);
+            ctx.fillStyle = s.color;
+            ctx.fill();
+            ctx.strokeStyle = "#000";
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          }
+        }
+      }
+
+      render();
+
+      canvas.onmousemove = (e) => {
+        const b = canvas.getBoundingClientRect();
+        const mx = e.clientX - b.left;
+        const frac = Math.min(1, Math.max(0, (mx - padL) / cw));
+        const idx = Math.round(frac * (labels.length - 1));
+        render(idx);
+        const rows = [`<div style="color:#00ff88;font-weight:700;margin-bottom:3px">${labels[idx]}</div>`];
+        for (const s of seriesList) {
+          if (!s.visible) continue;
+          const v = s.data[idx];
+          if (v === null || Number.isNaN(v)) continue;
+          rows.push(`<div><span style="color:${s.color}">■</span> ${s.name}: <strong>${yFmt(v)}</strong></div>`);
+        }
+        tipEl.innerHTML = rows.join("");
+        tipEl.style.opacity = "1";
+        const tx = Math.min(b.width - 210, Math.max(8, mx + 14));
+        tipEl.style.left = tx + "px";
+        tipEl.style.top = "14px";
+      };
+      canvas.onmouseleave = () => {
+        render(-1);
+        tipEl.style.opacity = "0";
+      };
+    }
+
+    async function init() {
+      try {
+        const [csvText, nodeJson, baseJson] = await Promise.all([
+          fetch("./data/btc_market_daily.csv").then((r) => { if (!r.ok) throw new Error("Failed to load CSV"); return r.text(); }),
+          fetch("./data/btc_node_metrics.json").then((r) => { if (!r.ok) throw new Error("Failed to load node JSON"); return r.json(); }),
+          fetch("./results/baseline_results.json").then((r) => { if (!r.ok) throw new Error("Failed to load baseline JSON"); return r.json(); }),
+        ]);
+
+        const candles = parseCSV(csvText);
+        const snapshots = nodeJson.snapshots || [];
+        const lastC = candles[candles.length - 1];
+        const firstC = candles[0];
+        const lastS = snapshots[snapshots.length - 1];
+        const winChg = ((lastC.close - firstC.close) / firstC.close) * 100;
+
+        // KPIs
+        document.getElementById("kpiClose").textContent = fmtUSD(lastC.close);
+        document.getElementById("kpiCloseDate").textContent = lastC.date;
+        const chgEl = document.getElementById("kpiChange");
+        chgEl.textContent = fmtPct(winChg);
+        chgEl.className = "kpi-val " + (winChg >= 0 ? "pos" : "neg");
+        document.getElementById("kpiWindow").textContent = `${candles.length} daily candles`;
+        document.getElementById("kpiNodes").textContent = fmtInt(lastS.node_network.reachable_nodes);
+        document.getElementById("kpiNodesDate").textContent = `snapshot ${lastS.date}`;
+        document.getElementById("kpiMempool").textContent = fmtInt(lastS.chain.mempool_tx_count);
+        document.getElementById("kpiMempoolMb").textContent = `${lastS.chain.mempool_size_mb.toFixed(1)} MB queued`;
+        document.getElementById("kpiFee").textContent = `${lastS.chain.fee_fastest_sat_vb} sat/vB`;
+        document.getElementById("kpiAlpha").textContent = `${baseJson.outperformance_vs_buy_and_hold_pct >= 0 ? "+" : ""}${baseJson.outperformance_vs_buy_and_hold_pct.toFixed(2)}%`;
+        document.getElementById("snapCount").textContent = snapshots.length;
+
+        // Full SMAs computed once across entire history
+        const allCloses = candles.map((c) => c.close);
+        const allSma20 = computeSMA(allCloses, 20);
+        const allSma100 = computeSMA(allCloses, 100);
+
+        let tfDays = 0, show20 = true, show100 = true;
+        const renderPrice = () => {
+          const start = tfDays > 0 ? Math.max(0, candles.length - tfDays) : 0;
+          const labels = candles.slice(start).map((c) => c.date);
+          drawLineChart(
+            document.getElementById("priceCanvas"),
+            document.getElementById("priceTip"),
+            labels,
+            [
+              { name: "BTC-USD", data: allCloses.slice(start), color: "#00ff88", width: 2.2, fill: "rgba(0,255,136,0.08)", visible: true },
+              { name: "SMA 20", data: allSma20.slice(start), color: "#52beff", width: 1.5, visible: show20 },
+              { name: "SMA 100", data: allSma100.slice(start), color: "#ffbd2e", width: 1.6, visible: show100 },
+            ],
+            (v) => "$" + Math.round(v).toLocaleString("en-US")
+          );
+        };
+
+        document.querySelectorAll("#tfControls [data-days]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            document.querySelectorAll("#tfControls [data-days]").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+            tfDays = Number(btn.dataset.days);
+            renderPrice();
+          });
+        });
+        document.getElementById("toggleSma20").addEventListener("click", (e) => {
+          show20 = !show20; e.target.classList.toggle("active", show20); renderPrice();
+        });
+        document.getElementById("toggleSma100").addEventListener("click", (e) => {
+          show100 = !show100; e.target.classList.toggle("active", show100); renderPrice();
+        });
+
+        // Equity curve
+        const eq = computeEquityCurves(candles, baseJson);
+        const renderEquity = () => {
+          drawLineChart(
+            document.getElementById("equityCanvas"),
+            document.getElementById("equityTip"),
+            eq.dates,
+            [
+              { name: "SMA 20/100", data: eq.eqSma, color: "#00ff88", width: 2.1, fill: "rgba(0,255,136,0.06)", visible: true },
+              { name: "Buy & Hold", data: eq.eqBh, color: "#ff5f56", width: 1.7, visible: true },
+            ],
+            (v) => "$" + Math.round(v).toLocaleString("en-US")
+          );
+        };
+
+        // Network telemetry
+        let netMetric = "nodes";
+        const netConfigs = {
+          nodes: { label: "Reachable Bitcoin Nodes", color: "#00ff88", get: (s) => s.node_network.reachable_nodes, fmt: (v) => Math.round(v).toLocaleString("en-US") },
+          mempool_mb: { label: "Mempool Size (MB)", color: "#52beff", get: (s) => s.chain.mempool_size_mb, fmt: (v) => v.toFixed(1) + " MB" },
+          tx_count: { label: "Mempool Transactions", color: "#ffbd2e", get: (s) => s.chain.mempool_tx_count, fmt: (v) => Math.round(v).toLocaleString("en-US") },
+          fee: { label: "Fastest Fee (sat/vB)", color: "#ff5f56", get: (s) => s.chain.fee_fastest_sat_vb, fmt: (v) => v.toFixed(0) + " sat/vB" },
+        };
+        const renderNet = () => {
+          const cfg = netConfigs[netMetric];
+          document.getElementById("netLegend").innerHTML = `<span><i style="background:${cfg.color}"></i>${cfg.label}</span>`;
+          drawLineChart(
+            document.getElementById("netCanvas"),
+            document.getElementById("netTip"),
+            snapshots.map((s) => s.date),
+            [{ name: cfg.label, data: snapshots.map(cfg.get), color: cfg.color, width: 2.1, fill: "rgba(0,255,136,0.05)", visible: true }],
+            cfg.fmt
+          );
+        };
+        document.querySelectorAll("#netControls [data-metric]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            document.querySelectorAll("#netControls [data-metric]").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+            netMetric = btn.dataset.metric;
+            renderNet();
+          });
+        });
+
+        // Metrics table
+        const sm = baseJson.metrics.sma_crossover_20_100;
+        const bh = baseJson.metrics.buy_and_hold;
+        document.getElementById("btPeriod").textContent = `${baseJson.period.start_date} → ${baseJson.period.end_date}, ${baseJson.period.trading_days} days`;
+        const rows = [
+          ["Total Return", fmtPct(sm.total_return_pct), fmtPct(bh.total_return_pct)],
+          ["CAGR", fmtPct(sm.cagr_pct), fmtPct(bh.cagr_pct)],
+          ["Max Drawdown", `${sm.max_drawdown_pct.toFixed(2)}%`, `${bh.max_drawdown_pct.toFixed(2)}%`],
+          ["Final Equity ($10k)", fmtUSD(sm.final_equity), fmtUSD(bh.final_equity)],
+          ["Time in Market", `${sm.pct_time_in_market.toFixed(2)}%`, `${bh.pct_time_in_market.toFixed(2)}%`],
+          ["Fills Executed", sm.num_trades, bh.num_trades],
+        ];
+        document.querySelector("#metricsTable tbody").innerHTML = rows
+          .map(([k, a, b]) => `<tr><td>${k}</td><td style="color:var(--text);font-weight:600">${a}</td><td style="color:var(--muted)">${b}</td></tr>`)
+          .join("");
+
+        renderPrice();
+        renderEquity();
+        renderNet();
+        window.addEventListener("resize", () => { renderPrice(); renderEquity(); renderNet(); });
+      } catch (err) {
+        document.getElementById("errorBox").innerHTML =
+          `<div class="status-err">Could not load live repo datasets (${err.message}). Open this page via GitHub Pages or a local HTTP server from the repo root.</div>`;
+      }
+    }
+
+    init();
+  })();
+  </script>
+</body>
+</html>
